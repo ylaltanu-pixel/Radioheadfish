@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Газарзүй Quiz</title>
+<style>
+body{
+    font-family: Arial, sans-serif;
+    margin:0;
+    background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1470&q=80') no-repeat center center fixed;
+    background-size: cover;
+    color:white;
+    overflow-x:hidden;
+}
+.container{
+    max-width:950px;
+    margin:20px auto;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    padding:25px;
+    border-radius:15px;
+}
+h1{text-align:center; font-weight:normal;}
+button{
+    display:block;
+    margin:20px auto;
+    padding:12px 25px;
+    font-size:16px;
+    border:none;
+    border-radius:25px;
+    background:white;
+    color:#1e3c72;
+    cursor:pointer;
+    transition:0.3s;
+}
+button:hover{transform:scale(1.05);}
+.question{
+    background: rgba(255,255,255,0.15);
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:20px;
+    transition:0.3s;
+}
+.question:hover{background: rgba(255,255,255,0.25);}
+img{width:120px;margin:10px 0;border-radius:8px;transition:transform 0.3s;}
+img:hover{transform: scale(1.1);}
+label{display:block;margin:5px 0;cursor:pointer;}
+#result{text-align:center;font-size:22px;margin-top:15px;}
+#gif{display:block;margin:15px auto;max-width:250px;border-radius:10px;}
+.hidden{display:none;}
+.fadeIn{animation:fadeIn 1s forwards;}
+@keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Газарзүй Quiz</h1>
+<button id="startBtn">Start Quiz</button>
+<form id="quizForm" class="hidden"></form>
+<button id="submitBtn" class="hidden">Оноо шалгах</button>
+<div id="result"></div>
+<img id="gif">
+<button id="restartBtn" class="hidden">Restart Quiz</button>
+</div>
+
+<script>
+const countries = [
+{code:"jp",name:"Япон",capital:"Токио"},{code:"fr",name:"Франц",capital:"Парис"},
+{code:"de",name:"Герман",capital:"Берлин"},{code:"us",name:"АНУ",capital:"Вашингтон D.C."},
+{code:"mn",name:"Монгол",capital:"Улаанбаатар"},{code:"cn",name:"БНХАУ",capital:"Бээжин"},
+{code:"kr",name:"БНСУ",capital:"Сөүл"},{code:"ru",name:"ОХУ",capital:"Москва"},
+{code:"gb",name:"Их Британи",capital:"Лондон"},{code:"it",name:"Итали",capital:"Ром"},
+{code:"es",name:"Испани",capital:"Мадрид"},{code:"br",name:"Бразил",capital:"Бразилиа"},
+{code:"ca",name:"Канад",capital:"Оттава"},{code:"au",name:"Австрали",capital:"Канберра"},
+{code:"in",name:"Энэтхэг",capital:"Нью-Дели"},{code:"kz",name:"Казахстан",capital:"Астана"},
+{code:"tr",name:"Турк",capital:"Анкара"},{code:"eg",name:"Египет",capital:"Каир"},
+{code:"za",name:"Өмнөд Африк",capital:"Преториа"},{code:"ar",name:"Аргентин",capital:"Буэнос-Айрес"},
+{code:"mx",name:"Мексик",capital:"Мехико"},{code:"se",name:"Швед",capital:"Стокгольм"},
+{code:"no",name:"Норвеги",capital:"Осло"},{code:"fi",name:"Финланд",capital:"Хельсинки"},
+{code:"nl",name:"Нидерланд",capital:"Амстердам"},{code:"be",name:"Бельги",capital:"Брюссель"},
+{code:"ch",name:"Швейцар",capital:"Берн"},{code:"pl",name:"Польш",capital:"Варшав"},
+{code:"cz",name:"Чех",capital:"Прага"},{code:"at",name:"Австри",capital:"Вена"},
+{code:"hu",name:"Унгар",capital:"Будапешт"},{code:"gr",name:"Грек",capital:"Афин"},
+{code:"ua",name:"Украин",capital:"Киев"},{code:"sa",name:"Саудын Араб",capital:"Эр-Рияд"},
+{code:"ae",name:"АНЭУ",capital:"Абу Даби"},{code:"th",name:"Тайланд",capital:"Бангкок"},
+{code:"vn",name:"Вьетнам",capital:"Ханой"},{code:"id",name:"Индонез",capital:"Жакарта"},
+{code:"my",name:"Малайз",capital:"Куала Лумпур"},{code:"sg",name:"Сингапур",capital:"Сингапур"},
+{code:"pk",name:"Пакистан",capital:"Исламабад"},{code:"bd",name:"Бангладеш",capital:"Дака"},
+{code:"ir",name:"Иран",capital:"Тегеран"},{code:"iq",name:"Ирак",capital:"Багдад"},
+{code:"il",name:"Израиль",capital:"Иерусалим"},{code:"pt",name:"Португал",capital:"Лиссабон"},
+{code:"ie",name:"Ирланд",capital:"Дублин"},{code:"ro",name:"Румын",capital:"Бухарест"},
+{code:"bg",name:"Болгар",capital:"София"},{code:"cl",name:"Чили",capital:"Сантьяго"}
+];
+
+const form=document.getElementById("quizForm");
+const startBtn=document.getElementById("startBtn");
+const submitBtn=document.getElementById("submitBtn");
+const restartBtn=document.getElementById("restartBtn");
+
+startBtn.addEventListener("click",()=>{
+    startBtn.classList.add("hidden");
+    form.classList.remove("hidden");
+    submitBtn.classList.remove("hidden");
+    renderQuestions();
+});
+
+restartBtn.addEventListener("click",()=>{
+    location.reload();
+});
+
+function renderQuestions(){
+    form.innerHTML="";
+    countries.forEach((country,index)=>{
+        let options=shuffle([
+            country.capital,
+            countries[Math.floor(Math.random()*countries.length)].capital,
+            countries[Math.floor(Math.random()*countries.length)].capital
+        ]);
+        form.innerHTML += `
+        <div class="question fadeIn">
+        <h3>${index+1}. ${country.name}</h3>
+        <img src="https://flagcdn.com/w320/${country.code}.png">
+        <p>Нийслэл нь аль хот вэ?</p>
+        ${options.map(opt=>`
+            <label>
+            <input type="radio" name="q${index}" value="${opt}">
+            ${opt}
+            </label>`).join("")}
+        </div>`;
+    });
+}
+
+submitBtn.addEventListener("click",checkAnswers);
+
+function checkAnswers(){
+    let score=0;
+    countries.forEach((country,index)=>{
+        let answer=document.querySelector(`input[name="q${index}"]:checked`);
+        if(answer && answer.value===country.capital) score++;
+    });
+
+    let text="",gif="";
+    if(score===50){text="Маш сайн!";gif="https://media.giphy.com/media/3o6Zt481isNVuQI1l6/giphy.gif";confettiEffect();}
+    else if(score>=35){text="Сайн байна!";gif="https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif";}
+    else if(score>=20){text="Дажгүй шүү!";gif="https://media.giphy.com/media/3og0IPxMM0erATueVW/giphy.gif";}
+    else{text="Дахиад үзэх үү?";gif="https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif";}
+    document.getElementById("result").innerHTML=text+" ("+score+"/50)";
+    document.getElementById("gif").src=gif;
+    restartBtn.classList.remove("hidden");
+}
+
+// Confetti effect
+function confettiEffect(){
+    const confettiContainer=document.createElement("div");
+    confettiContainer.style.position="fixed";
+    confettiContainer.style.top="0";
+    confettiContainer.style.left="0";
+    confettiContainer.style.width="100%";
+    confettiContainer.style.height="100%";
+    confettiContainer.style.pointerEvents="none";
+    document.body.appendChild(confettiContainer);
+    for(let i=0;i<150;i++){
+        let conf=document.createElement("div");
+        conf.style.position="absolute";
+        conf.style.width="10px";
+        conf.style.height="10px";
+        conf.style.backgroundColor=`hsl(${Math.random()*360},100%,50%)`;
+        conf.style.top="-10px";
+        conf.style.left=Math.random()*100+"%";
+        conf.style.opacity=0.7;
+        conf.style.borderRadius="50%";
+        conf.style.animation=`fall ${2+Math.random()*3}s linear forwards`;
+        conf.style.animationDelay=Math.random()*2+"s";
+        confettiContainer.appendChild(conf);
+    }
+    setTimeout(()=>{confettiContainer.remove();},6000);
+}
+
+function shuffle(arr){ return arr.sort(()=>Math.random()-0.5); }
+
+const style=document.createElement('style');
+style.innerHTML=`
+@keyframes fall{to{ transform: translateY(100vh) rotate(360deg); }}
+`;
+document.head.appendChild(style);
+</script>
+
+</body>
+</html>
